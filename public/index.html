@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>ASTRO SHOP ADVENTURE</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--bg:#fbf6e4;--ink:#1d1b16;--card:#fff;--ac:#e8573c}
+@media(prefers-color-scheme:dark){:root{--bg:#17150f;--ink:#f3edd8;--card:#26231a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;padding:8px env(safe-area-inset-right) 24px env(safe-area-inset-left)}
+h1{margin:6px;font-size:18px;text-align:center}button{font:inherit;padding:8px 14px;border-radius:12px;border:2px solid var(--ink);background:var(--ac);color:#fff;font-weight:700;margin:2px}button:disabled{opacity:.4}
+input,select{font:inherit;padding:8px;border-radius:8px;border:1px solid var(--ink);background:var(--card);color:var(--ink);width:100%;margin:4px 0}
+.box{max-width:420px;margin:16px auto;padding:0 12px}.code{font-size:40px;font-weight:800;letter-spacing:8px;text-align:center}
+#board{position:relative;width:100%;max-width:900px;aspect-ratio:1170/828;margin:6px auto;border-radius:12px;overflow:hidden;background-size:cover}
+.pw{position:absolute;width:3.2%;aspect-ratio:1;border-radius:50%;border:2px solid #fff;transform:translate(-50%,-50%);transition:left .25s,top .25s;font-size:min(2.4vw,14px);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;z-index:3;box-shadow:0 0 4px #000}
+.bd{position:absolute;transform:translate(-50%,-50%);background:#ffe08a;color:#111;border:1px solid #000;border-radius:8px;padding:0 4px;font-size:min(2.3vw,13px);font-weight:800;z-index:2}.bd.x{background:#777;color:#fff}
+.hl{position:absolute;width:6%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:3px solid #0f0;background:rgba(0,255,0,.35);cursor:pointer;z-index:4;animation:pu .8s infinite alternate}@keyframes pu{to{transform:translate(-50%,-50%) scale(1.15)}}
+.c{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;max-width:900px;margin:4px auto}
+#pl{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:900px;margin:0 auto}.p{padding:5px 9px;border-radius:10px;border:2px solid transparent;background:var(--card);font-size:12px}.p.on{border-color:var(--ac)}
+#log{max-height:120px;overflow:auto;font-size:13px;background:var(--card);border-radius:10px;padding:8px;margin:6px auto;max-width:900px}
+#fan{display:flex;justify-content:center;padding:28px 8px 6px}.cd{width:min(17vw,100px);margin-left:calc(-1*min(7vw,40px));border-radius:8px;box-shadow:0 2px 6px #0008;cursor:pointer}.cd:first-child{margin-left:0}.zd{outline:3px solid gold}.used{filter:grayscale(1) brightness(.7)}
+#ov{position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center}
+.big{height:min(60vh,430px);border-radius:16px;animation:fl .5s}@keyframes fl{from{transform:rotateY(90deg) scale(.6)}to{transform:none}}
+#fl{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:40;text-align:center;color:#fff;font-weight:700;text-shadow:0 0 6px #000;pointer-events:none;display:none}#fl img{height:200px;border-radius:12px}#fl.go{display:block;animation:pop 1.8s forwards}@keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-100%) scale(.8)}}
+#toast{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#000c;color:#fff;padding:8px 14px;border-radius:10px;z-index:60;display:none}.shake{animation:sh .3s}@keyframes sh{25%{transform:translate(5px,-3px)}75%{transform:translate(-5px,3px)}}
+</style></head><body>
+<h1>🪐 ASTRO SHOP ADVENTURE</h1><div class="c" id="set"></div><div id="app"></div><div id="fl"></div><div id="toast"></div>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const COL=["#e8573c","#2f7de1","#2da44e","#a05ad6","#e0a100"],SIGNS=["Ma Kết","Bảo Bình","Cự Giải","Sư Tử","Song Tử","Song Ngư","Kim Ngưu","Nhân Mã","Bạch Dương","Xử Nữ","Thiên Bình","Thiên Yết"],zn=z=>SIGNS[z>>1]+(z&1?" (Nữ)":" (Nam)");
+const SHN=["Tạp hóa","Âm nhạc","Làm đẹp","Kẹo","Thịt","Tranh","Rau củ","Tiệm trà","Lưu niệm","Dược liệu","Quần áo","Nhà hàng","Nails","Kem","Thể thao","Giày","Bánh","Cắt tóc"];
+const $=id=>document.getElementById(id);
+const SET={snd:localStorage.snd!=="0",fx:localStorage.fx!=="0"};let AC;
+function beep(f,d=.12,t="sine",v=.15){if(!SET.snd)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=t;o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(AC.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.stop(AC.currentTime+d)}catch(e){}}
+const SND={dice:()=>[300,380,460,560].forEach((f,i)=>setTimeout(()=>beep(f,.06,"square",.08),i*70)),card:()=>beep(660,.1,"triangle"),boom:()=>{beep(90,.5,"sawtooth",.25);beep(60,.6,"square",.2)},note:()=>{beep(880,.08);setTimeout(()=>beep(1100,.1),90)}};
+function setUI(){const b=$("set");b.innerHTML="";b.append(btn(SET.snd?"🔊 Âm thanh: bật":"🔇 Âm thanh: tắt",()=>{SET.snd=!SET.snd;localStorage.snd=SET.snd?1:0;setUI()}),btn(SET.fx?"✨ Hiệu ứng: bật":"🚫 Hiệu ứng: tắt",()=>{SET.fx=!SET.fx;localStorage.fx=SET.fx?1:0;setUI()}))}
+const tok=localStorage.tok||(localStorage.tok=(crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now()));
+let MAP=null,st=null,lob=null;const sock=io({transports:["websocket"]});
+function el(t,a,...k){const e=document.createElement(t);for(const x in a||{}){if(a[x]==null)continue;x=="cls"?e.className=a[x]:x.startsWith("on")?e[x]=a[x]:x=="style"?e.style.cssText=a[x]:e.setAttribute(x,a[x])}k.flat().forEach(c=>e.append(c));return e}
+const btn=(t,f,dis)=>el("button",{onclick:f,disabled:dis?"":null},t),emit=(ev,d)=>sock.emit(ev,{tok,...d});
+fetch("/map.json").then(r=>r.json()).then(m=>{MAP=m;draw()});
+sock.on("connect",()=>{if(localStorage.code)emit("rejoin",{code:localStorage.code})});
+sock.on("lobby",l=>{lob=l;st=null;localStorage.code=l.code;draw()});sock.on("state",s=>{if(s.pending&&!(st&&st.pending&&st.pending.id==s.pending.id)||(s.turn==s.me&&(!st||st.turn!=st.me)&&!s.over))SND.note();st=s;lob=null;draw()});sock.on("dice",d=>{SND.dice();toast("🎲 "+d.n+" tung được "+d.d)});sock.on("auth",d=>{localStorage.tok=d.tok;localStorage.name=d.name;localStorage.acct=d.name;location.reload()});
+sock.on("resync",()=>{if(localStorage.code)emit("rejoin",{code:localStorage.code})});sock.on("gone",()=>{localStorage.removeItem("code");st=lob=null;draw()});sock.on("err",toast);
+sock.on("flash",f=>{SND.card();if(!SET.fx)return;const o=$("fl");o.innerHTML="";o.append(el("img",{src:"/img/"+f.src+".jpg"}),el("div",{},f.cap));o.className="";void o.offsetWidth;o.className="go"});
+sock.on("shake",()=>{SND.boom();if(!SET.fx)return;const b=$("board");if(b){b.classList.remove("shake");void b.offsetWidth;b.classList.add("shake")}});
+function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";setTimeout(()=>t.style.display="none",2500)}
+setUI();function draw(){const R=$("app");R.innerHTML="";if(st&&MAP)return game(R);if(lob)return lobbyUI(R);if(!st)home(R)}
+function home(R){const n=el("input",{placeholder:"Tên của bạn",maxlength:16,value:localStorage.name||""}),c=el("input",{placeholder:"Mã phòng (4 chữ cái)",maxlength:4,style:"text-transform:uppercase"});
+const nm=()=>(localStorage.name=n.value.trim());
+const acct=localStorage.acct?el("div",{},el("p",{},"Đang đăng nhập: "+localStorage.acct),btn("Đăng xuất",()=>{["tok","acct","code"].forEach(k=>localStorage.removeItem(k));location.reload()})):(()=>{const u=el("input",{placeholder:"Tên tài khoản",maxlength:16}),pw=el("input",{placeholder:"Mật khẩu",type:"password",maxlength:64});return el("details",{},el("summary",{},"Đăng nhập / Đăng ký (không bắt buộc)"),u,pw,btn("Đăng nhập",()=>sock.emit("login",{name:u.value,pass:pw.value})),btn("Đăng ký",()=>sock.emit("register",{name:u.value,pass:pw.value})))})();
+R.append(el("div",{cls:"box"},n,btn("TẠO PHÒNG",()=>{nm();emit("create",{name:n.value})}),el("hr"),c,btn("THAM GIA PHÒNG",()=>{nm();emit("join",{name:n.value,code:c.value})}),el("hr"),acct,el("p",{style:"font-size:12px"},"Chơi 2–5 người. Mỗi người mở cùng địa chỉ web này trên thiết bị của mình. Tài khoản giúp bạn vào lại ván từ thiết bị khác.")))}
+function lobbyUI(R){const me=lob.players[lob.me],host=me&&me.host;const z=el("select",{onchange:e=>emit("setz",{z:e.target.value})},el("option",{value:-1},"🎲 Ngẫu nhiên"),...[...Array(24).keys()].map(k=>el("option",{value:k},zn(k))));if(me)z.value=me.z;
+R.append(el("div",{cls:"box"},el("div",{},"Mã phòng"),el("div",{cls:"code"},lob.code),el("p",{},"Gửi mã này cho bạn bè (tối đa 5 người)."),...lob.players.map(p=>el("div",{cls:"p"},(p.host?"👑 ":"")+p.name+(p.online?"":" (mất kết nối)")+" · "+(p.z>=0?zn(p.z):"ngẫu nhiên")+(p.ready?" ✅":" ⏳"))),el("p",{},"Thẻ cung hoàng đạo của bạn:"),z,host?btn("BẮT ĐẦU",()=>emit("start",{})):btn(me&&me.ready?"HỦY SẴN SÀNG":"SẴN SÀNG",()=>emit("ready",{}))))}
+function game(R){const me=st.players[st.me],mine=st.turn==st.me,P=st.pending;
+R.append(el("div",{id:"pl"},...st.players.map((p,i)=>el("div",{cls:"p"+(i==st.turn?" on":""),style:"border-left:6px solid "+COL[i%5]},p.n+(i==st.me?" (bạn)":"")+" · 📦"+p.cr+" · 🃏"+p.hc+" · ✨"+SIGNS[p.z>>1]+(p.zu?"✗":"")+(p.sc?" · 🏫":"")+(p.sk?" · ⏸":"")+(p.fz?" · ❄️":"")))));
+const b=el("div",{id:"board",style:"background-image:url(/img/map.jpg)"});
+st.shops.forEach((s,i)=>{const k=Object.keys(MAP).find(k=>MAP[k].s===i);if(!k)return;b.append(el("div",{cls:"bd"+(s.dead?" x":""),style:`left:${MAP[k].x+2.6}%;top:${MAP[k].y-3.2}%`},s.dead?"💥":"x"+s.left))});
+st.players.forEach((p,i)=>b.append(el("div",{cls:"pw",style:`background:${COL[i%5]};left:${MAP[p.pos].x+(i%3-1)*2.2}%;top:${MAP[p.pos].y+(i<3?-1.4:1.6)}%`},p.n[0].toUpperCase())));
+if(P&&P.kind=="pick")P.list.forEach(k=>b.append(el("div",{cls:"hl",style:`left:${MAP[k].x}%;top:${MAP[k].y}%`,onclick:()=>emit("answer",{id:P.id,node:k})})));
+R.append(b);
+const c=el("div",{cls:"c"});if(st.over)c.append(el("b",{},"🏆 "+(st.winners.names.length>1?"Đồng hạng: ":"Thắng: ")+st.winners.names.join(", ")+" ("+st.winners.crates+" thùng)"));
+else{c.append(el("span",{},mine?"Đến lượt bạn":"Lượt: "+st.players[st.turn].n),el("span",{},"· Vòng "+st.round+" · 🃏 "+st.deck+" · 🗑️ "+st.discard.length+" · ☄️ "+st.md));
+if(mine&&!st.busy&&!st.drew&&!P)c.append(btn("Bốc 1 thẻ",()=>emit("draw",{v:1})),btn("Bỏ qua",()=>emit("draw",{v:0})));
+if(mine&&!st.busy&&st.drew&&!P)c.append(btn("🎲 TUNG XÚC XẮC",()=>emit("roll",{})))}
+R.append(c);
+if(P&&P.kind=="choose")R.append(el("div",{cls:"c"},el("b",{},P.q),...P.opts.map((o,i)=>btn(String(o[0]),()=>emit("answer",{id:P.id,i}),o[2]))));
+if(P&&P.kind=="pick")R.append(el("div",{cls:"c"},el("b",{},P.q+" (bấm ô sáng trên bản đồ)")));
+const fan=el("div",{id:"fan"});fan.append(el("img",{cls:"cd zd"+(me.zu?" used":""),src:"/img/z"+me.z+".jpg",onclick:()=>emit("playZ",{})}));
+st.hand.forEach((id,i)=>fan.append(el("img",{cls:"cd",src:"/img/c"+id+".jpg",style:`transform:rotate(${(i-(st.hand.length-1)/2)*3}deg)`,onclick:()=>emit("play",{i})})));
+R.append(fan,el("div",{id:"log"},...st.logs.slice().reverse().map(m=>el("div",{},m))));
+if(P&&P.kind=="ov")R.append(el("div",{id:"ov"},el("img",{cls:"big",src:"/img/"+P.src+".jpg"}),el("div",{style:"margin:8px;max-width:340px"},P.cap),el("div",{},...P.opts.map((o,i)=>btn(String(o[0]),()=>emit("answer",{id:P.id,i}),o[2])))))}
+</script></body></html>

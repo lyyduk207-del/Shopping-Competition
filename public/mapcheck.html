@@ -1,0 +1,8 @@
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kiểm tra đường nối bản đồ</title>
+<style>body{margin:0;font-family:system-ui,sans-serif;background:#111;color:#eee;padding:8px}svg{width:100%;max-width:1000px;display:block;margin:auto}.l{stroke:#0f0;stroke-width:5;opacity:.85}text{font:bold 15px sans-serif;fill:#fff;stroke:#000;stroke-width:3;paint-order:stroke;text-anchor:middle}</style></head><body>
+<p>Đường xanh = hai ô được nối (đi được từ ô này sang ô kia). Mỗi ô có mã (ví dụ A3). Nếu thiếu đường hoặc thừa đường, gửi lại danh sách dạng: <b>thiếu: A3-E1, G2-G3; thừa: B4-B5</b>.</p>
+<svg id="s" viewBox="0 0 1170 828"></svg><script>
+function init(M,E,img){const s=document.getElementById("s"),X=k=>M[k].x*11.7,Y=k=>M[k].y*8.28;let h='<image href="'+img+'" width="1170" height="828"/>';
+E.forEach(([a,b])=>h+='<line class="l" x1="'+X(a)+'" y1="'+Y(a)+'" x2="'+X(b)+'" y2="'+Y(b)+'"/>');
+for(const k in M)h+='<circle cx="'+X(k)+'" cy="'+Y(k)+'" r="9" fill="#ff0" stroke="#000" stroke-width="2"/><text x="'+X(k)+'" y="'+(Y(k)-13)+'">'+k+'</text>';s.innerHTML=h}
+Promise.all([fetch("/map.json").then(r=>r.json()),fetch("/edges.json").then(r=>r.json())]).then(([m,e])=>init(m,e,"/img/map.jpg"));</script></body></html>

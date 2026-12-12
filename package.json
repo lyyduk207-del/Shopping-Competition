@@ -1,0 +1,18 @@
+{
+ "name": "astro-shop-adventure",
+ "version": "0.1.0",
+ "description": "Board game online ASTRO SHOP ADVENTURE (2–5 người, máy chủ giữ luật)",
+ "main": "server/server.js",
+ "scripts": {
+  "start": "node server/server.js",
+  "test": "SLEEP_SCALE=0 DATA_DIR=./data-test node test/bot.js && node test/cluster.js"
+ },
+ "engines": {
+  "node": ">=18"
+ },
+ "dependencies": {
+  "express": "^4.19.2",
+  "socket.io": "^4.7.5",
+  "ioredis": "^5.4.1"
+ }
+}
